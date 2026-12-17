@@ -105,7 +105,6 @@ class AnimatedHeightAndFade extends StatelessWidget {
         duration: fadeDuration,
         switchInCurve: fadeInCurve,
         switchOutCurve: fadeOutCurve,
-        transitionBuilder: _transitionBuilder,
         layoutBuilder: _layoutBuilder,
       ),
     );
@@ -113,30 +112,27 @@ class AnimatedHeightAndFade extends StatelessWidget {
     return ClipRect(child: animatedSize);
   }
 
-  Widget _transitionBuilder(Widget child, Animation<double> animation) {
-    return FadeTransition(opacity: animation, child: child);
-  }
-
   Widget _layoutBuilder(Widget? currentChild, List<Widget> previousChildren) {
-    final bool pinsPreviousChildren = currentChild != null;
+    List<Widget> children = previousChildren;
+
+    if (currentChild != null) {
+      //
+      children = previousChildren.isEmpty
+          ? [currentChild]
+          : [
+              Positioned(
+                left: 0,
+                right: 0,
+                child: previousChildren[0],
+              ),
+              currentChild,
+            ];
+    }
 
     return Stack(
       clipBehavior: Clip.none,
+      children: children,
       alignment: alignment,
-      children: [
-        for (final Widget previousChild in previousChildren)
-          Positioned(
-            key: previousChild.key,
-            left: pinsPreviousChildren ? 0 : null,
-            right: pinsPreviousChildren ? 0 : null,
-            child: previousChild,
-          ),
-        if (currentChild != null)
-          Positioned(
-            key: currentChild.key,
-            child: currentChild,
-          ),
-      ],
     );
   }
 }
