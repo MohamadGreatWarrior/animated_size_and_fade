@@ -60,6 +60,7 @@ class AnimatedHeightAndFade extends StatelessWidget {
   final Curve sizeCurve;
   final Alignment alignment;
   final bool show;
+  final bool keepsOutgoingChildrenInPlace;
 
   AnimatedHeightAndFade({
     Key? key,
@@ -70,6 +71,7 @@ class AnimatedHeightAndFade extends StatelessWidget {
     this.fadeOutCurve = Curves.easeInOut,
     this.sizeCurve = Curves.easeInOut,
     this.alignment = Alignment.center,
+    this.keepsOutgoingChildrenInPlace = false,
   })  : show = true,
         super(key: key);
 
@@ -87,6 +89,7 @@ class AnimatedHeightAndFade extends StatelessWidget {
     this.fadeOutCurve = Curves.easeInOut,
     this.sizeCurve = Curves.easeInOut,
     this.alignment = Alignment.center,
+    this.keepsOutgoingChildrenInPlace = false,
   }) : super(key: key);
 
   @override
@@ -105,7 +108,9 @@ class AnimatedHeightAndFade extends StatelessWidget {
         duration: fadeDuration,
         switchInCurve: fadeInCurve,
         switchOutCurve: fadeOutCurve,
-        layoutBuilder: _layoutBuilder,
+        layoutBuilder: keepsOutgoingChildrenInPlace
+            ? _inPlaceLayoutBuilder
+            : _layoutBuilder,
       ),
     );
 
@@ -133,6 +138,32 @@ class AnimatedHeightAndFade extends StatelessWidget {
       clipBehavior: Clip.none,
       children: children,
       alignment: alignment,
+    );
+  }
+
+  Widget _inPlaceLayoutBuilder(
+    Widget? currentChild,
+    List<Widget> previousChildren,
+  ) {
+    final Map<Key?, Widget> latestPreviousChildByKey = <Key?, Widget>{};
+    for (final Widget previousChild in previousChildren) {
+      latestPreviousChildByKey[previousChild.key] = previousChild;
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: alignment,
+      children: [
+        for (final Widget previousChild in latestPreviousChildByKey.values)
+          Positioned(
+            key: previousChild.key,
+            left: currentChild != null ? 0 : null,
+            right: currentChild != null ? 0 : null,
+            child: previousChild,
+          ),
+        if (currentChild != null)
+          Positioned(key: currentChild.key, child: currentChild),
+      ],
     );
   }
 }
